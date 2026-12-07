@@ -15,10 +15,12 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { createApiClient } from '@upshot/api-client';
 import type { Reward, RewardPayload } from '@upshot/types';
-import { colors, Font, FontSize, Gap, radius, shadow, useResponsive } from '../../src/constants/theme';
+import { colors, Font, FontSize, Gap, radius, shadow, Tracking, useResponsive } from '../../src/constants/theme';
 import { Button, Input, EmptyState } from '../../src/components/common';
+import { uploadImage } from '../../src/utils/uploadImage';
 
 const api = createApiClient();
 const HERO_LIQUID = require('../../assets/hero-liquid.png');
@@ -52,6 +54,7 @@ export default function AdminRewards() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   const load = useCallback(async () => {
     const res = await api.rewards.getAllRewards();
@@ -104,6 +107,29 @@ export default function AdminRewards() {
     setEditing(null);
     load();
   }, [editing, load]);
+
+  const pickImage = useCallback(async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Please allow access to your photo library.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [16, 9],
+      quality: 0.8,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    setUploadingImage(true);
+    const url = await uploadImage(result.assets[0].uri, 'reward');
+    setUploadingImage(false);
+    if (!url) {
+      Alert.alert('Upload failed', 'Could not upload that image. Please try again.');
+      return;
+    }
+    setEditing((prev) => (prev ? { ...prev, image_url: url } : prev));
+  }, []);
 
   const remove = useCallback(
     (rw: Reward) => {
@@ -215,7 +241,29 @@ export default function AdminRewards() {
                 <Input label="Title" placeholder="Digital Certificate" value={editing.title} onChangeText={(t) => setEditing({ ...editing, title: t })} />
                 <Input label="Description" placeholder="What the person gets…" value={editing.description} onChangeText={(t) => setEditing({ ...editing, description: t })} multiline numberOfLines={3} />
                 <Input label="Coin cost" placeholder="250" value={editing.coin_cost} onChangeText={(t) => setEditing({ ...editing, coin_cost: t.replace(/[^0-9]/g, '') })} keyboardType="number-pad" />
-                <Input label="Image URL (optional)" placeholder="https://…/image.jpg" value={editing.image_url} onChangeText={(t) => setEditing({ ...editing, image_url: t })} autoCapitalize="none" />
+                <Text style={styles.fieldLabel}>Image (optional)</Text>
+                <TouchableOpacity style={styles.imagePicker} onPress={pickImage} activeOpacity={0.8} disabled={uploadingImage}>
+                  {uploadingImage ? (
+                    <View style={styles.imagePickerEmpty}>
+                      <ActivityIndicator color={colors.primary} />
+                      <Text style={styles.imagePickerHint}>Uploading…</Text>
+                    </View>
+                  ) : editing.image_url ? (
+                    <Image source={{ uri: editing.image_url }} style={styles.imagePreview} resizeMode="cover" />
+                  ) : (
+                    <View style={styles.imagePickerEmpty}>
+                      <Ionicons name="image-outline" size={26} color={colors.textSecondary} />
+                      <Text style={styles.imagePickerText}>Tap to upload a photo</Text>
+                      <Text style={styles.imagePickerHint}>From your gallery</Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+                {!!editing.image_url && !uploadingImage && (
+                  <TouchableOpacity onPress={() => setEditing({ ...editing, image_url: '' })} activeOpacity={0.7} style={styles.removeImageBtn}>
+                    <Ionicons name="trash-outline" size={14} color={colors.error} />
+                    <Text style={styles.removeImageText}>Remove photo</Text>
+                  </TouchableOpacity>
+                )}
                 <Input label="Stock (blank = unlimited)" placeholder="e.g. 20" value={editing.stock} onChangeText={(t) => setEditing({ ...editing, stock: t.replace(/[^0-9]/g, '') })} keyboardType="number-pad" />
                 <View style={styles.switchRow}>
                   <View style={{ flex: 1 }}>
@@ -304,6 +352,18 @@ const styles = StyleSheet.create({
   },
   sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Gap.base },
   sheetTitle: { fontSize: FontSize.h2, fontWeight: Font.black, color: colors.ink },
+  fieldLabel: { fontSize: FontSize.xs, fontWeight: Font.bold, letterSpacing: Tracking.eyebrow, textTransform: 'uppercase', color: colors.textSecondary, marginBottom: 8 },
+  imagePicker: {
+    borderWidth: 1.5, borderColor: colors.border, borderStyle: 'dashed', borderRadius: radius.md,
+    backgroundColor: colors.surface, overflow: 'hidden', marginBottom: Gap.sm,
+    minHeight: 120, alignItems: 'center', justifyContent: 'center',
+  },
+  imagePickerEmpty: { alignItems: 'center', justifyContent: 'center', paddingVertical: Gap.lg, gap: 2 },
+  imagePreview: { width: '100%', height: 160 },
+  imagePickerText: { fontSize: FontSize.body, fontWeight: Font.semibold, color: colors.textSecondary, marginTop: 4 },
+  imagePickerHint: { fontSize: FontSize.xs, color: colors.textLight },
+  removeImageBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', marginBottom: Gap.base },
+  removeImageText: { fontSize: FontSize.small, fontWeight: Font.semibold, color: colors.error },
   switchRow: { flexDirection: 'row', alignItems: 'center', marginBottom: Gap.base },
   switchLabel: { fontSize: FontSize.body, fontWeight: Font.bold, color: colors.ink },
   switchHint: { fontSize: FontSize.xs, color: colors.textSecondary, marginTop: 1 },
