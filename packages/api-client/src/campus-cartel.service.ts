@@ -367,4 +367,41 @@ export class CampusCartelService {
     if (error) return { data: null, error: { code: 'FETCH_FAILED', message: error.message } };
     return { data: (data ?? []) as any[], error: null };
   }
+
+  /**
+   * Admin: remove a member from Campus Cartel. Deactivates the membership row
+   * and demotes the person back to a regular student role, then notifies them.
+   */
+  async removeMember(memberId: string): Promise<ApiResponse<null>> {
+    const { data: member, error: fetchErr } = await this.supabase
+      .from('campus_cartel_members')
+      .select('id, user_id')
+      .eq('id', memberId)
+      .single();
+    if (fetchErr || !member) {
+      return { data: null, error: { code: 'NOT_FOUND', message: fetchErr?.message ?? 'Member not found' } };
+    }
+
+    const { error: updErr } = await this.supabase
+      .from('campus_cartel_members')
+      .update({ status: 'rejected', is_active: false })
+      .eq('id', memberId);
+    if (updErr) return { data: null, error: { code: 'UPDATE_FAILED', message: updErr.message } };
+
+    // Demote role back to student if they were an ambassador.
+    await this.supabase
+      .from('profiles')
+      .update({ role: 'student' })
+      .eq('id', (member as { user_id: string }).user_id)
+      .eq('role', 'ambassador');
+
+    await this.supabase.from('notifications').insert({
+      user_id: (member as { user_id: string }).user_id,
+      title: 'Campus Cartel membership',
+      body: 'Your Campus Cartel membership has been removed by an administrator.',
+      type: 'campus_cartel',
+    });
+
+    return { data: null, error: null };
+  }
 }

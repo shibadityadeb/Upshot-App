@@ -308,4 +308,23 @@ export class TasksService {
     if (error) return { data: null, error: { code: 'DELETE_FAILED', message: error.message } };
     return { data: null, error: null };
   }
+
+  /** Admin: edit an existing task's editable fields. */
+  async updateTask(taskId: string, payload: Partial<CreateTaskPayload>): Promise<ApiResponse<Task>> {
+    const row: Record<string, unknown> = {};
+    const keys: (keyof CreateTaskPayload)[] = [
+      'title', 'description', 'event_id', 'due_date', 'coin_value', 'target_group', 'assigned_to',
+    ];
+    for (const k of keys) if (payload[k] !== undefined) row[k] = payload[k];
+    const { data, error } = await this.supabase.from('tasks').update(row).eq('id', taskId).select().single();
+    // Retry without target_group if that column is absent (mirrors createTask).
+    if (error?.message?.includes('target_group')) {
+      delete row.target_group;
+      const { data: d2, error: e2 } = await this.supabase.from('tasks').update(row).eq('id', taskId).select().single();
+      if (e2 || !d2) return { data: null, error: { code: 'UPDATE_FAILED', message: e2?.message ?? 'Failed' } };
+      return { data: d2 as unknown as Task, error: null };
+    }
+    if (error || !data) return { data: null, error: { code: 'UPDATE_FAILED', message: error?.message ?? 'Failed' } };
+    return { data: data as unknown as Task, error: null };
+  }
 }

@@ -4,6 +4,8 @@ import {
   Alert,
   FlatList,
   Image,
+  KeyboardAvoidingView,
+  Modal,
   Platform,
   RefreshControl,
   ScrollView,
@@ -12,9 +14,10 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { createApiClient } from '@upshot/api-client';
 import type { Event, EventApplication } from '@upshot/types';
 import { colors, Font, FontSize, Gap, radius, shadow, useResponsive } from '../../../src/constants/theme';
@@ -24,6 +27,7 @@ import {
   CoinBadge,
   Divider,
   EmptyState,
+  Input,
   SectionHeader,
   StatusBadge,
 } from '../../../src/components/common';
@@ -67,6 +71,18 @@ export default function AdminEventDetail() {
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [eventActioning, setEventActioning] = useState(false);
+
+  // Edit event
+  const [editVisible, setEditVisible] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [fTitle, setFTitle] = useState('');
+  const [fDescription, setFDescription] = useState('');
+  const [fLocation, setFLocation] = useState('');
+  const [fMaxAttendees, setFMaxAttendees] = useState('');
+  const [fCoinReward, setFCoinReward] = useState('');
+  const [fDate, setFDate] = useState<Date>(new Date());
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showTimePicker, setShowTimePicker] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -150,6 +166,51 @@ export default function AdminEventDetail() {
       ]);
     }
   }, [user, event, load]);
+
+  const openEdit = useCallback(() => {
+    if (!event) return;
+    setFTitle(event.title ?? '');
+    setFDescription((event as any).description ?? '');
+    const venue = (event as any).venue;
+    const city = (event as any).city;
+    setFLocation(venue ? `${venue}${city ? ', ' + city : ''}` : (event.location ?? ''));
+    setFMaxAttendees(event.max_attendees != null ? String(event.max_attendees) : '');
+    setFCoinReward(event.coin_reward != null ? String(event.coin_reward) : '');
+    const d = event.event_date ? new Date(event.event_date) : new Date();
+    setFDate(isNaN(d.getTime()) ? new Date() : d);
+    setShowDatePicker(false);
+    setShowTimePicker(false);
+    setEditVisible(true);
+  }, [event]);
+
+  const handleSaveEdit = useCallback(async () => {
+    if (!event) return;
+    if (!fTitle.trim()) {
+      showError(null, { context: 'Title is required' });
+      return;
+    }
+    setSaving(true);
+    try {
+      const maxAtt = parseInt(fMaxAttendees, 10);
+      const coins = parseInt(fCoinReward, 10);
+      const result = await api.events.updateEvent(event.id, {
+        title: fTitle.trim(),
+        description: fDescription.trim(),
+        location: fLocation.trim(),
+        event_date: fDate.toISOString(),
+        max_attendees: Number.isFinite(maxAtt) ? maxAtt : undefined,
+        coin_reward: Number.isFinite(coins) ? coins : undefined,
+      });
+      if (result.error) {
+        showError(result.error);
+      } else {
+        setEditVisible(false);
+        await load();
+      }
+    } finally {
+      setSaving(false);
+    }
+  }, [event, fTitle, fDescription, fLocation, fDate, fMaxAttendees, fCoinReward, load]);
 
   const handleAppAction = useCallback(
     async (appId: string, status: 'approved' | 'rejected') => {
@@ -307,6 +368,11 @@ export default function AdminEventDetail() {
               />
             </View>
           )}
+
+          <TouchableOpacity style={styles.editLink} onPress={openEdit} activeOpacity={0.7}>
+            <Ionicons name="create-outline" size={16} color={colors.ink} />
+            <Text style={styles.editLinkText}>Edit event details</Text>
+          </TouchableOpacity>
         </Card>
 
         {/* Applicants */}
@@ -440,6 +506,139 @@ export default function AdminEventDetail() {
           )}
         </View>
       </ScrollView>
+
+      {/* Edit event modal */}
+      <Modal
+        visible={editVisible}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setEditVisible(false)}
+      >
+        <SafeAreaView style={styles.modalContainer} edges={['top', 'bottom']}>
+          <KeyboardAvoidingView
+            style={{ flex: 1 }}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          >
+            <View style={styles.modalHeaderRow}>
+              <Text style={styles.modalTitle}>Edit event</Text>
+              <TouchableOpacity onPress={() => setEditVisible(false)} activeOpacity={0.7}>
+                <Ionicons name="close" size={24} color={colors.text} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView
+              contentContainerStyle={styles.modalContent}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              <Input label="Title" value={fTitle} onChangeText={setFTitle} placeholder="Event title" />
+              <Input
+                label="Description"
+                value={fDescription}
+                onChangeText={setFDescription}
+                placeholder="What is this event about?"
+                multiline
+                numberOfLines={4}
+                style={styles.multiline}
+              />
+              <Input
+                label="Location"
+                value={fLocation}
+                onChangeText={setFLocation}
+                placeholder="Venue, city"
+              />
+
+              <Text style={styles.pickerLabel}>Date & time</Text>
+              <View style={styles.dateRow}>
+                <TouchableOpacity
+                  style={[styles.dateBtn, { flex: 1 }]}
+                  onPress={() => { setShowDatePicker((s) => !s); setShowTimePicker(false); }}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="calendar-outline" size={18} color={colors.textSecondary} />
+                  <Text style={styles.dateBtnText}>
+                    {fDate.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.dateBtn, { flex: 1 }]}
+                  onPress={() => { setShowTimePicker((s) => !s); setShowDatePicker(false); }}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="time-outline" size={18} color={colors.textSecondary} />
+                  <Text style={styles.dateBtnText}>
+                    {fDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              {showDatePicker && (
+                <DateTimePicker
+                  value={fDate}
+                  mode="date"
+                  display="spinner"
+                  onChange={(_e: any, d?: Date) => {
+                    if (Platform.OS === 'android') setShowDatePicker(false);
+                    if (d) {
+                      const next = new Date(fDate);
+                      next.setFullYear(d.getFullYear(), d.getMonth(), d.getDate());
+                      setFDate(next);
+                    }
+                  }}
+                />
+              )}
+              {showTimePicker && (
+                <DateTimePicker
+                  value={fDate}
+                  mode="time"
+                  display="spinner"
+                  onChange={(_e: any, d?: Date) => {
+                    if (Platform.OS === 'android') setShowTimePicker(false);
+                    if (d) {
+                      const next = new Date(fDate);
+                      next.setHours(d.getHours(), d.getMinutes());
+                      setFDate(next);
+                    }
+                  }}
+                />
+              )}
+
+              <View style={styles.dateRow}>
+                <View style={{ flex: 1 }}>
+                  <Input
+                    label="Capacity"
+                    value={fMaxAttendees}
+                    onChangeText={setFMaxAttendees}
+                    placeholder="e.g. 100"
+                    keyboardType="numeric"
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Input
+                    label="Coin reward"
+                    value={fCoinReward}
+                    onChangeText={setFCoinReward}
+                    placeholder="e.g. 50"
+                    keyboardType="numeric"
+                  />
+                </View>
+              </View>
+
+              <Button
+                title="Save changes"
+                onPress={handleSaveEdit}
+                loading={saving}
+                disabled={saving}
+                style={styles.modalBtn}
+              />
+              <Button
+                title="Cancel"
+                variant="ghost"
+                onPress={() => setEditVisible(false)}
+                style={styles.modalBtn}
+              />
+            </ScrollView>
+          </KeyboardAvoidingView>
+        </SafeAreaView>
+      </Modal>
     </View>
   );
 }
@@ -648,6 +847,75 @@ const styles = StyleSheet.create({
   appActions: {
     flexDirection: 'row',
     gap: Gap.sm,
+    marginTop: Gap.sm,
+  },
+  // Edit
+  editLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    marginTop: Gap.md,
+  },
+  editLinkText: {
+    fontSize: FontSize.small,
+    color: colors.ink,
+    fontWeight: Font.bold,
+    textDecorationLine: 'underline',
+  },
+  modalContainer: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  modalHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: Gap.xl,
+    paddingTop: Gap.base,
+    paddingBottom: Gap.sm,
+  },
+  modalTitle: {
+    fontSize: FontSize.h1,
+    fontWeight: Font.bold,
+    color: colors.text,
+  },
+  modalContent: {
+    padding: Gap.xl,
+    paddingTop: Gap.sm,
+    paddingBottom: Gap.xxl,
+  },
+  multiline: {
+    minHeight: 90,
+  },
+  pickerLabel: {
+    fontSize: FontSize.small,
+    fontWeight: Font.semibold,
+    color: colors.text,
+    marginBottom: Gap.sm,
+  },
+  dateRow: {
+    flexDirection: 'row',
+    gap: Gap.sm,
+    marginBottom: Gap.base,
+  },
+  dateBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Gap.sm,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    paddingHorizontal: Gap.base,
+    paddingVertical: 12,
+  },
+  dateBtnText: {
+    fontSize: FontSize.body,
+    color: colors.text,
+    fontWeight: Font.medium,
+  },
+  modalBtn: {
     marginTop: Gap.sm,
   },
 });

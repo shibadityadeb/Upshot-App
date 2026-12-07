@@ -73,6 +73,8 @@ interface QuickAction {
 
 const QUICK_ACTIONS: QuickAction[] = [
   { label: 'Home Cards', iconName: 'albums-outline', route: '/(admin)/home-cards', description: 'Featured home cards', color: colors.primaryDark },
+  { label: 'Rewards', iconName: 'gift-outline', route: '/(admin)/rewards', description: 'Add & edit rewards', color: '#E3A017' },
+  { label: 'Redemptions', iconName: 'bag-check-outline', route: '/(admin)/redemptions', description: 'Fulfil reward claims', color: '#15803D' },
   { label: 'Event Sources', iconName: 'globe-outline', route: '/(admin)/event-sources', description: 'Import free events', color: '#3B6FD4' },
   { label: 'New Task', iconName: 'add-circle-outline', route: '/(admin)/create-task', description: 'Assign to team', color: colors.ink },
   { label: 'Campus Cartel', iconName: 'shield-checkmark-outline', route: '/(admin)/campus-cartel', description: 'Review applications', color: colors.campusCartelGreen },

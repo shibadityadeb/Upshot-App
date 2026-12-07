@@ -19,6 +19,7 @@ export default function CompanyLayout() {
 
   return (
     <Tabs
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.ink,

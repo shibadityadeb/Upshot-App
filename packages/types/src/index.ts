@@ -298,6 +298,58 @@ export interface Notification {
   created_at: string;
 }
 
+// ─── Rewards & Redemptions ───────────────────────────────
+
+export interface Reward {
+  id: string;
+  title: string;
+  description: string | null;
+  coin_cost: number;
+  image_url: string | null;
+  stock: number | null;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RewardPayload {
+  title: string;
+  description?: string | null;
+  coin_cost: number;
+  image_url?: string | null;
+  stock?: number | null;
+  is_active?: boolean;
+}
+
+export type RedemptionStatus = 'pending' | 'fulfilled' | 'rejected' | 'cancelled';
+
+export interface RewardRedemption {
+  id: string;
+  user_id: string;
+  reward_id: string;
+  reward_title: string;
+  coins_spent: number;
+  status: RedemptionStatus;
+  admin_note: string | null;
+  created_at: string;
+  fulfilled_at: string | null;
+}
+
+// A redemption row joined with the requesting user's profile (admin queue view).
+export interface RewardRedemptionWithUser extends RewardRedemption {
+  user?: { id: string; full_name: string | null; email: string } | null;
+}
+
+export interface PushToken {
+  id: string;
+  user_id: string;
+  token: string;
+  platform: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 // ─── API Wrappers ────────────────────────────────────────
 
 export interface ApiError {

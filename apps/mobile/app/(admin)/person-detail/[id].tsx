@@ -39,7 +39,8 @@ interface Profile {
   email: string;
   avatar_url?: string | null;
   role: string;
-  phone?: string;
+  phone?: string | null;
+  city?: string | null;
   is_active?: boolean;
   created_at?: string;
 }
@@ -66,6 +67,7 @@ export default function AdminPersonDetail() {
 
   // Ambassador actions
   const [ambLoading, setAmbLoading] = useState(false);
+  const [statusLoading, setStatusLoading] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -190,6 +192,34 @@ export default function AdminPersonDetail() {
     );
   }, [ambassador, load]);
 
+  const handleToggleActive = useCallback(() => {
+    if (!profile) return;
+    const willSuspend = profile.is_active !== false;
+    Alert.alert(
+      willSuspend ? 'Suspend account' : 'Reactivate account',
+      willSuspend
+        ? `Suspend ${profile.full_name}? They keep their history but are marked inactive.`
+        : `Reactivate ${profile.full_name}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: willSuspend ? 'Suspend' : 'Reactivate',
+          style: willSuspend ? 'destructive' : 'default',
+          onPress: async () => {
+            setStatusLoading(true);
+            try {
+              const res = await api.admin.setUserActive(profile.id, !willSuspend);
+              if (res.error) showError(res.error);
+              else await load();
+            } finally {
+              setStatusLoading(false);
+            }
+          },
+        },
+      ],
+    );
+  }, [profile, load]);
+
   if (loading) {
     return (
       <View style={styles.centered}>
@@ -244,6 +274,30 @@ export default function AdminPersonDetail() {
             )}
           </View>
         </View>
+
+        {/* Contact details — everything the person provided */}
+        <Card style={styles.infoCard}>
+          <Text style={styles.actionsTitle}>Contact details</Text>
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Email</Text>
+            <Text style={styles.infoValue}>{profile.email || '—'}</Text>
+          </View>
+          <Divider />
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Phone</Text>
+            <Text style={styles.infoValue}>{profile.phone || 'Not provided'}</Text>
+          </View>
+          <Divider />
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>City</Text>
+            <Text style={styles.infoValue}>{profile.city || 'Not provided'}</Text>
+          </View>
+          <Divider />
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Role</Text>
+            <Text style={styles.infoValue}>{profile.role}</Text>
+          </View>
+        </Card>
 
         {/* Wallet */}
         <Card style={styles.walletCard}>
@@ -325,6 +379,15 @@ export default function AdminPersonDetail() {
                 })}
               </Text>
             </View>
+            <Button
+              title={profile.is_active === false ? 'Reactivate account' : 'Suspend account'}
+              variant={profile.is_active === false ? 'secondary' : 'danger'}
+              size="sm"
+              onPress={handleToggleActive}
+              loading={statusLoading}
+              disabled={statusLoading}
+              style={{ marginTop: Gap.sm }}
+            />
           </Card>
         )}
       </ScrollView>

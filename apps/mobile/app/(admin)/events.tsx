@@ -400,6 +400,29 @@ export default function AdminEvents() {
     }
   }, [loadEvents]);
 
+  const handleDeleteEvent = useCallback(
+    (eventId: string, title: string) => {
+      Alert.alert('Delete event', `Permanently delete "${title}"? This cannot be undone.`, [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            setActionLoading(eventId);
+            try {
+              const res = await api.events.deleteEvent(eventId);
+              if (res.error) Alert.alert('Could not delete', res.error.message);
+              await loadEvents();
+            } finally {
+              setActionLoading(null);
+            }
+          },
+        },
+      ]);
+    },
+    [loadEvents],
+  );
+
   const renderEvent = ({ item }: { item: Event }) => {
     const isPending = item.status === 'pending';
     const isApproved = item.status === 'approved';
@@ -511,6 +534,16 @@ export default function AdminEvents() {
               </TouchableOpacity>
             </View>
           )}
+
+          <TouchableOpacity
+            style={styles.deleteEventLink}
+            onPress={() => handleDeleteEvent(item.id, item.title)}
+            activeOpacity={0.7}
+            disabled={isActioning}
+          >
+            <Ionicons name="trash-outline" size={14} color={colors.error} />
+            <Text style={styles.deleteEventText}>Delete event</Text>
+          </TouchableOpacity>
         </View>
       </Card>
     );
@@ -959,6 +992,18 @@ const styles = StyleSheet.create({
     color: colors.ink,
     fontWeight: Font.bold,
     textDecorationLine: 'underline',
+  },
+  deleteEventLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    alignSelf: 'flex-start',
+    marginTop: Gap.md,
+  },
+  deleteEventText: {
+    fontSize: FontSize.small,
+    color: colors.error,
+    fontWeight: Font.bold,
   },
   // Modals
   modalContainer: {

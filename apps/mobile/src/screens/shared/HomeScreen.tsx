@@ -226,7 +226,7 @@ export default function HomeScreen() {
     { key: 'events', label: 'Events', icon: 'calendar' as const, tint: '#EDF6D6', color: '#6AA62E', onPress: () => go('/(people)/opportunities?vertical=all') },
     { key: 'campus', label: 'Campus Cartel', icon: 'people' as const, tint: '#E1F0D4', color: '#3E7B1E', onPress: () => go('/(people)/campus-cartel') },
     { key: 'tasks', label: 'Tasks', icon: 'checkbox' as const, tint: '#E6EEFB', color: '#3B6FD4', onPress: () => go('/(people)/my-tasks') },
-    { key: 'rewards', label: 'Rewards', icon: 'gift' as const, tint: '#FCEBD8', color: '#E8833A', onPress: () => go('/(people)/wallet') },
+    { key: 'rewards', label: 'Rewards', icon: 'gift' as const, tint: '#FCEBD8', color: '#E8833A', onPress: () => go('/(people)/rewards') },
   ];
 
   if (loading) {
@@ -255,7 +255,7 @@ export default function HomeScreen() {
             <Image source={LOGO} style={styles.logoImg} resizeMode="contain" />
           </View>
           <View style={styles.heroActions}>
-            <TouchableOpacity style={styles.bell} activeOpacity={0.8} onPress={() => {}}>
+            <TouchableOpacity style={styles.bell} activeOpacity={0.8} onPress={() => go('/(people)/notifications')}>
               <View style={styles.bellDot} />
               <Ionicons name="notifications-outline" size={20} color={colors.ink} />
             </TouchableOpacity>
@@ -300,24 +300,30 @@ export default function HomeScreen() {
       {/* ─── Performance at a glance ─────────────────────────── */}
       <View style={styles.section}>
         <View style={styles.perf}>
-          <Text style={styles.perfLabel}>Performance at a glance</Text>
-          {TRACK_RECORD.map((s) => (
-            <React.Fragment key={s.label}>
-              <View style={styles.perfDivider} />
-              <View style={styles.perfStat}>
-                <Ionicons name={s.icon} size={17} color={s.color} />
-                <Text style={styles.perfValue}>{s.value}</Text>
-                <Text style={styles.perfStatLabel}>{s.label}</Text>
-              </View>
-            </React.Fragment>
-          ))}
-          <TouchableOpacity
-            style={styles.perfGo}
-            activeOpacity={0.8}
-            onPress={() => go('/(people)/opportunities?vertical=all')}
-          >
-            <Ionicons name="arrow-forward" size={15} color={colors.ink} />
-          </TouchableOpacity>
+          <View style={styles.perfHeader}>
+            <Text style={styles.perfLabel}>Performance at a glance</Text>
+            <TouchableOpacity
+              style={styles.perfGo}
+              activeOpacity={0.8}
+              onPress={() => go('/(people)/opportunities?vertical=all')}
+            >
+              <Ionicons name="arrow-forward" size={15} color={colors.ink} />
+            </TouchableOpacity>
+          </View>
+          <View style={styles.perfStatsRow}>
+            {TRACK_RECORD.map((s, i) => (
+              <React.Fragment key={s.label}>
+                {i > 0 && <View style={styles.perfDivider} />}
+                <View style={styles.perfStat}>
+                  <Ionicons name={s.icon} size={17} color={s.color} />
+                  <Text style={styles.perfValue}>{s.value}</Text>
+                  <Text style={styles.perfStatLabel} numberOfLines={1} adjustsFontSizeToFit>
+                    {s.label}
+                  </Text>
+                </View>
+              </React.Fragment>
+            ))}
+          </View>
         </View>
       </View>
 
@@ -589,33 +595,38 @@ const styles = StyleSheet.create({
 
   // ── Performance panel ──
   perf: {
-    flexDirection: 'row',
-    alignItems: 'center',
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.xl,
     paddingVertical: 14,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     ...shadow.sm,
   },
+  perfHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
   perfLabel: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: Font.black,
     color: colors.ink,
-    lineHeight: 15,
     letterSpacing: -0.2,
-    width: 104,
-    paddingRight: 6,
+    flex: 1,
+  },
+  perfStatsRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
   },
   perfDivider: {
     width: 1,
     alignSelf: 'stretch',
     backgroundColor: colors.border,
-    marginVertical: 4,
-    marginHorizontal: 2,
+    marginVertical: 2,
   },
-  perfStat: { flex: 1, alignItems: 'center', gap: 3, paddingHorizontal: 2 },
+  perfStat: { flex: 1, alignItems: 'center', gap: 3, paddingHorizontal: 4 },
   perfValue: {
     fontSize: FontSize.h2,
     fontWeight: Font.black,

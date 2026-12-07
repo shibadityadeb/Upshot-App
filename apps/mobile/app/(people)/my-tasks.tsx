@@ -16,7 +16,7 @@ import { createApiClient } from '@upshot/api-client';
 import { isTaskVisible, taskDueState } from '@upshot/types';
 import type { Task } from '@upshot/types';
 import { colors, Font, FontSize, Gap, radius, shadow, useResponsive } from '../../src/constants/theme';
-import { EmptyState, StatusBadge } from '../../src/components/common';
+import { Button, EmptyState, StatusBadge } from '../../src/components/common';
 import { useAuthStore } from '../../src/store/auth.store';
 
 const api = createApiClient();
@@ -37,16 +37,20 @@ export default function MyTasksScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [isMember, setIsMember] = useState<boolean | null>(null);
 
-  // Gate: check CC membership
+  // Gate: check CC membership. Non-members see an in-place CTA instead of being
+  // bounced away (the abrupt redirect made "Tasks" feel like it did nothing).
   useEffect(() => {
     if (!user?.id) return;
-    api.campusCartel.isMember(user.id).then((m) => {
-      setIsMember(m);
-      if (!m) router.replace('/(people)/campus-cartel' as any);
-    }).catch(() => {
-      setIsMember(false);
-      router.replace('/(people)/campus-cartel' as any);
-    });
+    api.campusCartel
+      .isMember(user.id)
+      .then((m) => {
+        setIsMember(m);
+        if (!m) setLoading(false);
+      })
+      .catch(() => {
+        setIsMember(false);
+        setLoading(false);
+      });
   }, [user]);
 
   const loadData = useCallback(async () => {
@@ -85,6 +89,19 @@ export default function MyTasksScreen() {
     return (
       <View style={styles.centered}>
         <ActivityIndicator size="large" color={colors.campusCartelGreen} />
+      </View>
+    );
+  }
+
+  if (isMember === false) {
+    return (
+      <View style={[styles.centered, { paddingHorizontal: Gap.base }]}>
+        <EmptyState
+          icon="🎓"
+          title="Tasks are for Campus Cartel"
+          subtitle="Join the Campus Cartel community & leadership program to receive tasks and earn coins."
+          action={<Button title="Explore Campus Cartel" onPress={() => router.push('/(people)/campus-cartel' as any)} />}
+        />
       </View>
     );
   }

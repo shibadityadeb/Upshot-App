@@ -6,6 +6,7 @@ import { useAuthStore } from '../src/store/auth.store';
 import { colors } from '../src/constants/theme';
 import { AppLoader } from '../src/components/common/AppLoader';
 import { ErrorPopup } from '../src/components/common/ErrorPopup';
+import { usePushNotifications } from '../src/hooks/usePushNotifications';
 
 const styles = StyleSheet.create({
   loading: {
@@ -31,10 +32,14 @@ export function ErrorBoundary({ retry }: { error: Error; retry: () => void }) {
 export default function RootLayout() {
   const initialize = useAuthStore((s) => s.initialize);
   const status = useAuthStore((s) => s.status);
+  const user = useAuthStore((s) => s.user);
 
   useEffect(() => {
     initialize();
   }, [initialize]);
+
+  // Register this device for push once signed in (safely no-ops without creds).
+  usePushNotifications(user?.id ?? null);
 
   // The Stack must always render (expo-router layouts can only return a
   // navigator or null), so the startup loader sits on top as an overlay

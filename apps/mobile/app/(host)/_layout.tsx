@@ -20,6 +20,7 @@ export default function HostLayout() {
 
   return (
     <Tabs
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: '#0E0E0E',

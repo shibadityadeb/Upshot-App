@@ -13,8 +13,12 @@ export { SponsorsService } from './sponsors.service';
 export { HomeCardsService } from './home-cards.service';
 export { EventSourcesService } from './event-sources.service';
 export { StatsService } from './stats.service';
+export { RewardsService } from './rewards.service';
+export { NotificationsService } from './notifications.service';
+export { AdminService } from './admin.service';
 export type { AudienceStats } from './stats.service';
 export type { CampusCartelStats, CampusCartelMember, CampusCartelStatus } from './campus-cartel.service';
+export type { UserRole, PersonDetail } from './admin.service';
 
 import { getSupabaseClient } from './client';
 import { AuthService } from './auth.service';
@@ -31,6 +35,9 @@ import { SponsorsService } from './sponsors.service';
 import { HomeCardsService } from './home-cards.service';
 import { EventSourcesService } from './event-sources.service';
 import { StatsService } from './stats.service';
+import { RewardsService } from './rewards.service';
+import { NotificationsService } from './notifications.service';
+import { AdminService } from './admin.service';
 
 export function createApiClient(supabaseUrl?: string, supabaseAnonKey?: string) {
   const supabase = getSupabaseClient(supabaseUrl, supabaseAnonKey);
@@ -50,5 +57,8 @@ export function createApiClient(supabaseUrl?: string, supabaseAnonKey?: string) 
     homeCards: new HomeCardsService(supabase),
     eventSources: new EventSourcesService(supabase),
     stats: new StatsService(supabase),
+    rewards: new RewardsService(supabase),
+    notifications: new NotificationsService(supabase),
+    admin: new AdminService(supabase),
   };
 }
