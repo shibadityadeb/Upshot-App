@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "480250690439",
+    "project_id": "upshot-a9eb2",
+    "storage_bucket": "upshot-a9eb2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:480250690439:android:cac384e26af9440fdff122",
+        "android_client_info": {
+          "package_name": "upshot.ap"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAsr0Wu1oBM2bZ6rGdoyoKWAkGa3X9PNGE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
