@@ -10,7 +10,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Input, SelectField } from '../../src/components/common';
 import { useAuthStore } from '../../src/store/auth.store';
 import { colors, Font, FontSize, Gap, shadow } from '../../src/constants/theme';
@@ -30,6 +30,7 @@ const STEP_SUBTITLES = [
 
 export default function RegisterHostScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { registerHost, isLoading, error, clearError } = useAuthStore();
   const [step, setStep] = useState(1);
 
@@ -154,7 +155,10 @@ export default function RegisterHostScreen() {
         style={styles.formSheet}
       >
         <ScrollView
-          contentContainerStyle={styles.formContent}
+          contentContainerStyle={[
+            styles.formContent,
+            { paddingBottom: insets.bottom + Gap.lg },
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >

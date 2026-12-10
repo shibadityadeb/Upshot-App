@@ -44,9 +44,17 @@ export function usePushNotifications(userId: string | null | undefined) {
         });
 
         if (Platform.OS === 'android') {
-          await Notifications.setNotificationChannelAsync('default', {
-            name: 'Default',
-            importance: Notifications.AndroidImportance.DEFAULT,
+          // HIGH importance makes notifications pop up as a heads-up banner —
+          // even while the app is in the foreground — the way consumer apps
+          // (Amazon, Zomato, etc.) behave. Android permanently locks a
+          // channel's importance after it is first created, so we use a fresh
+          // channel id ('default_v2') to guarantee the new level takes effect
+          // on devices that already created the old DEFAULT-importance channel.
+          await Notifications.setNotificationChannelAsync('default_v2', {
+            name: 'Updates',
+            importance: Notifications.AndroidImportance.HIGH,
+            sound: 'default',
+            vibrationPattern: [0, 250, 250, 250],
           });
         }
 

@@ -10,7 +10,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Input } from '../../src/components/common';
 import { useAuthStore } from '../../src/store/auth.store';
 import { colors, Font, FontSize, Gap, shadow, spacing } from '../../src/constants/theme';
@@ -25,6 +25,7 @@ const TOTAL_STEPS = 2;
 
 export default function RegisterScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { registerStudent, isLoading, error, clearError } = useAuthStore();
   const [step, setStep] = useState(1);
 
@@ -147,7 +148,10 @@ export default function RegisterScreen() {
         style={styles.formSheet}
       >
         <ScrollView
-          contentContainerStyle={styles.formContent}
+          contentContainerStyle={[
+            styles.formContent,
+            { paddingBottom: insets.bottom + spacing.xl },
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
