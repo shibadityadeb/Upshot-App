@@ -35,6 +35,21 @@ const SMTP_FROM_NAME = Deno.env.get('SMTP_FROM_NAME') ?? 'Upshot Brand Media';
 
 const admin = createClient(SUPABASE_URL, SERVICE_KEY);
 
+// The SMTP client (denomailer) can emit an *asynchronous* error from its
+// background socket read loop — e.g. when Gmail resets the connection or the
+// app password is rejected. That rejection escapes the normal try/catch and
+// terminates the whole isolate (the request then fails with a 503 and the push
+// never goes out). Swallow those stray errors so a mail hiccup can never take
+// the worker — and the push — down with it.
+globalThis.addEventListener('unhandledrejection', (e) => {
+  e.preventDefault();
+  console.error('unhandledrejection (suppressed):', (e as PromiseRejectionEvent).reason);
+});
+globalThis.addEventListener('error', (e) => {
+  e.preventDefault();
+  console.error('uncaught error (suppressed):', (e as ErrorEvent).error ?? (e as ErrorEvent).message);
+});
+
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -86,14 +101,26 @@ async function sendEmail(to: string, title: string, body: string): Promise<void>
       html: emailHtml(title, body),
     });
   } finally {
-    await client.close().catch(() => {});
+    // denomailer's close() may return void (not a promise), so wrap it rather
+    // than calling .catch() on the result.
+    try {
+      await client.close();
+    } catch { /* ignore close errors */ }
   }
 }
 
 async function sendPush(tokens: string[], title: string, body: string, data: Record<string, unknown>): Promise<void> {
   const valid = tokens.filter((t) => t && t.startsWith('ExponentPushToken'));
   if (valid.length === 0) return;
-  const messages = valid.map((to) => ({ to, title, body, sound: 'default', data }));
+  const messages = valid.map((to) => ({
+    to,
+    title,
+    body,
+    sound: 'default',
+    priority: 'high', // wake Android out of Doze so the notification shows immediately
+    channelId: 'default', // matches the channel the app registers in usePushNotifications
+    data,
+  }));
   const res = await fetch('https://exp.host/--/api/v2/push/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -125,6 +152,17 @@ Deno.serve(async (req) => {
   const results: Record<string, string> = {};
   const data = { type: record.type, reference_id: record.reference_id ?? null };
 
+  // Push FIRST — it's what the user sees on their phone, and it must not be held
+  // hostage by a slow or failing email send.
+  try {
+    await sendPush((tokenRows ?? []).map((r) => r.token), record.title, record.body, data);
+    results.push = `${(tokenRows ?? []).length} token(s)`;
+  } catch (e) {
+    results.push = `error: ${e instanceof Error ? e.message : String(e)}`;
+    console.error('push error', e);
+  }
+
+  // Email second. Any failure here is isolated and never blocks the push above.
   if (profile?.email) {
     try {
       await sendEmail(profile.email, record.title, record.body);
@@ -135,14 +173,6 @@ Deno.serve(async (req) => {
     }
   } else {
     results.email = 'no-address';
-  }
-
-  try {
-    await sendPush((tokenRows ?? []).map((r) => r.token), record.title, record.body, data);
-    results.push = `${(tokenRows ?? []).length} token(s)`;
-  } catch (e) {
-    results.push = `error: ${e instanceof Error ? e.message : String(e)}`;
-    console.error('push error', e);
   }
 
   // Always 200 so the pg_net trigger never retry-storms on a soft failure.
