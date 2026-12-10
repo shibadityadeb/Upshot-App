@@ -10,7 +10,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, GoogleButton, Input } from '../../src/components/common';
 import { useAuthStore } from '../../src/store/auth.store';
 import { colors, Font, FontSize, Gap, shadow, spacing } from '../../src/constants/theme';
@@ -19,6 +19,7 @@ const LOGO = require('../../assets/logo.png') as number;
 
 export default function LoginScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { signIn, signInWithGoogle, isLoading, error, clearError } = useAuthStore();
 
   const [email, setEmail] = useState('');
@@ -83,7 +84,12 @@ export default function LoginScreen() {
         style={styles.formSheet}
       >
         <ScrollView
-          contentContainerStyle={styles.formContent}
+          contentContainerStyle={[
+            styles.formContent,
+            // Keep the footer ("Create account") clear of the Android nav bar /
+            // gesture area so it stays visible and tappable on every device.
+            { paddingBottom: insets.bottom + spacing.xl },
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >

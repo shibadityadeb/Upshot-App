@@ -10,7 +10,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Input } from '../../src/components/common';
 import { createApiClient } from '@upshot/api-client';
 import { colors, shadow, spacing, typography } from '../../src/constants/theme';
@@ -20,6 +20,7 @@ const LOGO = require('../../assets/logo.png');
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isSent, setIsSent] = useState(false);
@@ -55,7 +56,10 @@ export default function ForgotPasswordScreen() {
         style={styles.formSheet}
       >
         <ScrollView
-          contentContainerStyle={styles.formContent}
+          contentContainerStyle={[
+            styles.formContent,
+            { paddingBottom: insets.bottom + spacing.xl },
+          ]}
           keyboardShouldPersistTaps="handled"
         >
           {isSent ? (
