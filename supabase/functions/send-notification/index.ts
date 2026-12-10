@@ -119,7 +119,7 @@ async function sendPush(tokens: string[], title: string, body: string, data: Rec
     body,
     sound: 'default',
     priority: 'high', // wake Android out of Doze so the notification shows immediately
-    channelId: 'default', // matches the channel the app registers in usePushNotifications
+    channelId: 'default_v2', // HIGH-importance channel the app registers (heads-up banner, even in foreground)
     data,
   }));
   const res = await fetch('https://exp.host/--/api/v2/push/send', {
