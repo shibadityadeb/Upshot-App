@@ -7,6 +7,7 @@ import { colors } from '../src/constants/theme';
 import { AppLoader } from '../src/components/common/AppLoader';
 import { ErrorPopup } from '../src/components/common/ErrorPopup';
 import { usePushNotifications } from '../src/hooks/usePushNotifications';
+import { useAppUpdateCheck } from '../src/hooks/useAppUpdateCheck';
 
 const styles = StyleSheet.create({
   loading: {
@@ -40,6 +41,10 @@ export default function RootLayout() {
 
   // Register this device for push once signed in (safely no-ops without creds).
   usePushNotifications(user?.id ?? null);
+
+  // Prompt to update when a newer app version is published (safely no-ops on
+  // failure; Android-only).
+  useAppUpdateCheck();
 
   // The Stack must always render (expo-router layouts can only return a
   // navigator or null), so the startup loader sits on top as an overlay
