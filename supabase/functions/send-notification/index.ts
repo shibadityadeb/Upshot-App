@@ -7,7 +7,8 @@
 //
 // Secrets (set with `supabase secrets set …`, see deploy notes):
 //   SMTP_HOSTNAME   smtp.gmail.com
-//   SMTP_PORT       587
+//   SMTP_PORT       465   (implicit TLS — 587/STARTTLS is unreliable on the
+//                          Edge Runtime and fails with "Bad resource ID")
 //   SMTP_USERNAME   sales@upshotbrandmedia.com
 //   SMTP_PASSWORD   <gmail app password>
 //   SMTP_FROM_NAME  Upshot Brand Media
@@ -28,7 +29,7 @@ type NotificationRecord = {
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const SMTP_HOSTNAME = Deno.env.get('SMTP_HOSTNAME') ?? 'smtp.gmail.com';
-const SMTP_PORT = Number(Deno.env.get('SMTP_PORT') ?? '587');
+const SMTP_PORT = Number(Deno.env.get('SMTP_PORT') ?? '465');
 const SMTP_USERNAME = Deno.env.get('SMTP_USERNAME') ?? 'tech@upshotbrandmedia.com';
 const SMTP_PASSWORD = Deno.env.get('SMTP_PASSWORD') ?? '';
 const SMTP_FROM_NAME = Deno.env.get('SMTP_FROM_NAME') ?? 'Upshot Brand Media';
